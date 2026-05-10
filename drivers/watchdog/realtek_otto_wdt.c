@@ -68,7 +68,6 @@ struct otto_wdt_ctrl {
 	struct device *dev;
 	void __iomem *base;
 	unsigned int clk_rate_khz;
-	int irq_phase1;
 };
 
 static int otto_wdt_start(struct watchdog_device *wdev)
@@ -177,8 +176,6 @@ static int otto_wdt_restart(struct watchdog_device *wdev, unsigned long reboot_m
 	u32 reset_mode;
 	u32 v;
 
-	disable_irq(ctrl->irq_phase1);
-
 	switch (reboot_mode) {
 	case REBOOT_SOFT:
 		reset_mode = OTTO_WDT_MODE_SOFTWARE;
@@ -285,6 +282,7 @@ static int otto_wdt_probe(struct platform_device *pdev)
 	struct device *dev = &pdev->dev;
 	struct otto_wdt_ctrl *ctrl;
 	unsigned int max_tick_ms;
+	int irq_phase1;
 	int ret;
 
 	ctrl = devm_kzalloc(dev, sizeof(*ctrl), GFP_KERNEL);
@@ -305,11 +303,11 @@ static int otto_wdt_probe(struct platform_device *pdev)
 			ctrl->base + OTTO_WDT_REG_INTR);
 	iowrite32(OTTO_WDT_CTRL_DEFAULT, ctrl->base + OTTO_WDT_REG_CTRL);
 
-	ctrl->irq_phase1 = platform_get_irq_byname(pdev, "phase1");
-	if (ctrl->irq_phase1 < 0)
-		return ctrl->irq_phase1;
+	irq_phase1 = platform_get_irq_byname(pdev, "phase1");
+	if (irq_phase1 < 0)
+		return irq_phase1;
 
-	ret = devm_request_irq(dev, ctrl->irq_phase1, otto_wdt_phase1_isr, 0,
+	ret = devm_request_irq(dev, irq_phase1, otto_wdt_phase1_isr, 0,
 			"realtek-otto-wdt", ctrl);
 	if (ret)
 		return dev_err_probe(dev, ret, "Failed to get IRQ for phase1\n");
