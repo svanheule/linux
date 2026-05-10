@@ -134,8 +134,8 @@ static int otto_wdt_determine_timeouts(struct watchdog_device *wdev, unsigned in
 			return -EINVAL;
 
 		tick_ms = otto_wdt_tick_ms(ctrl, prescale);
-		total_ticks = min(2, DIV_ROUND_UP(timeout_ms, tick_ms));
-		phase2_ticks = min(1, DIV_ROUND_DOWN(pretimeout_ms, tick_ms));
+		total_ticks = max(2, DIV_ROUND_UP(timeout_ms, tick_ms));
+		phase2_ticks = max(1, DIV_ROUND_DOWN(pretimeout_ms, tick_ms));
 		phase1_ticks = total_ticks - phase2_ticks;
 
 		prescale_next++;
